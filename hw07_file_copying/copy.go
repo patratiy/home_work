@@ -20,6 +20,7 @@ func Copy(fromPath, toPath string, offset, limit int64) error {
 	if offset < 0 {
 		return ErrNegativeOffset
 	}
+
 	if limit < 0 {
 		return ErrNegativeLimit
 	}
@@ -29,13 +30,16 @@ func Copy(fromPath, toPath string, offset, limit int64) error {
 	if err != nil {
 		return err
 	}
+
 	if !info.Mode().IsRegular() {
 		return ErrUnsupportedFile
 	}
+
 	source, err := os.Open(fromPath)
 	if err != nil {
 		return err
 	}
+
 	defer func() {
 		_ = source.Close()
 	}()
@@ -44,16 +48,20 @@ func Copy(fromPath, toPath string, offset, limit int64) error {
 	if err != nil {
 		return err
 	}
+
 	if offset > info.Size() {
 		return ErrOffsetExceedsFileSize
 	}
+
 	if _, err := source.Seek(offset, io.SeekStart); err != nil {
 		return err
 	}
+
 	size := info.Size() - offset
 	if limit > 0 {
 		size = min(size, limit)
 	}
+
 	return copyWithProgress(source, info, toPath, size)
 }
 
@@ -67,9 +75,11 @@ func copyWithProgress(source *os.File, sourceInfo os.FileInfo, toPath string, si
 	if err != nil {
 		return errors.Join(err, target.Close())
 	}
+
 	if os.SameFile(sourceInfo, targetInfo) {
 		return errors.Join(ErrSameFile, target.Close())
 	}
+
 	if err := target.Truncate(0); err != nil {
 		return errors.Join(err, target.Close())
 	}
@@ -78,12 +88,16 @@ func copyWithProgress(source *os.File, sourceInfo os.FileInfo, toPath string, si
 	defer func() {
 		_, _ = fmt.Fprintln(progress.output)
 	}()
+
 	progress.show(0)
+
 	_, copyErr := io.CopyN(&progress, source, size)
 	if err := errors.Join(copyErr, target.Close()); err != nil {
 		return err
 	}
+
 	progress.show(100)
+
 	return nil
 }
 
@@ -98,12 +112,14 @@ type progressWriter struct {
 func (p *progressWriter) Write(data []byte) (int, error) {
 	n, err := p.target.Write(data)
 	p.written += int64(n)
+
 	if p.written < p.total {
 		percent := min(99, int(float64(p.written)*100/float64(p.total)))
 		if percent != p.percent {
 			p.show(percent)
 		}
 	}
+
 	return n, err
 }
 
