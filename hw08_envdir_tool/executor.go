@@ -15,6 +15,7 @@ func RunCmd(cmd []string, env Environment) int {
 		fmt.Fprintln(os.Stderr, "missing command")
 		return 2
 	}
+	// #nosec G204 -- envdir runs the caller's chosen executable and passes arguments directly.
 	command := exec.Command(cmd[0], cmd[1:]...)
 	command.Stdin, command.Stdout, command.Stderr = os.Stdin, os.Stdout, os.Stderr
 	command.Env = childEnvironment(env)
