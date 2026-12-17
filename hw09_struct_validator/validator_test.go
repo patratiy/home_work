@@ -133,8 +133,12 @@ func TestRules(t *testing.T) {
 		{"nil strings", []string(nil), "len:2", nil},
 		{"empty integers", []int{}, "in:1,2", nil},
 		{"named strings", []UserRole{"admin", "user"}, "in:admin,user", nil},
-		{"all elements and rules", []score{-1, 0, 5, 5}, "min:0|max:2|in:0,1",
-			[]error{ErrMin, ErrMax, ErrMax, ErrIn, ErrIn, ErrIn}},
+		{
+			"all elements and rules",
+			[]score{-1, 0, 5, 5},
+			"min:0|max:2|in:0,1",
+			[]error{ErrMin, ErrMax, ErrMax, ErrIn, ErrIn, ErrIn},
+		},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -170,17 +174,28 @@ func TestProgramErrors(t *testing.T) {
 		name  string
 		input interface{}
 	}{
-		{"nil", nil}, {"typed nil", (*App)(nil)}, {"pointer", &App{}},
-		{"number", 0}, {"slice", []App{}}, {"map", map[string]int{}},
-		{"empty tag", tagged(1, "")}, {"missing colon", tagged(1, "min")},
-		{"unknown rule", tagged("", "unknown:x")}, {"wrong string rule", tagged("", "max:1")},
-		{"wrong int rule", tagged(1, "len:1")}, {"unsupported bool", tagged(false, "in:true")},
-		{"nested scalar", tagged(1, "nested")}, {"unsupported slice", tagged([]bool(nil), "min:1")},
-		{"empty threshold", tagged(0, "min:")}, {"fractional threshold", tagged(1, "max:1.5")},
+		{"nil", nil},
+		{"typed nil", (*App)(nil)},
+		{"pointer", &App{}},
+		{"number", 0},
+		{"slice", []App{}},
+		{"map", map[string]int{}},
+		{"empty tag", tagged(1, "")},
+		{"missing colon", tagged(1, "min")},
+		{"unknown rule", tagged("", "unknown:x")},
+		{"wrong string rule", tagged("", "max:1")},
+		{"wrong int rule", tagged(1, "len:1")},
+		{"unsupported bool", tagged(false, "in:true")},
+		{"nested scalar", tagged(1, "nested")},
+		{"unsupported slice", tagged([]bool(nil), "min:1")},
+		{"empty threshold", tagged(0, "min:")},
+		{"fractional threshold", tagged(1, "max:1.5")},
 		{"overflow", tagged(1, "max:"+strconv.Itoa(math.MaxInt)+"0")},
-		{"bad length", tagged("", "len:abc")}, {"negative length", tagged("", "len:-1")},
+		{"bad length", tagged("", "len:abc")},
+		{"negative length", tagged("", "len:-1")},
 		{"invalid regexp on empty slice", tagged([]string{}, "regexp:[")},
-		{"bad list after match", tagged(1, "in:1,two")}, {"empty number in list", tagged(1, "in:1,")},
+		{"bad list after match", tagged(1, "in:1,two")},
+		{"empty number in list", tagged(1, "in:1,")},
 		{"empty rule after failure", tagged(0, "min:1|")},
 		{"nested configuration error", struct {
 			Child struct {
