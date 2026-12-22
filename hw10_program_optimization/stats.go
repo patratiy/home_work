@@ -2,6 +2,7 @@ package hw10programoptimization
 
 import (
 	"bufio"
+	"errors"
 	"fmt"
 	"io"
 	"strings"
@@ -27,13 +28,13 @@ func GetDomainStat(r io.Reader, domain string) (DomainStat, error) {
 	var user struct{ Email string }
 	for {
 		line, err := reader.ReadSlice('\n')
-		if err == bufio.ErrBufferFull {
+		if errors.Is(err, bufio.ErrBufferFull) {
 			// ReadSlice reuses its buffer, so keep the prefix of a long record.
 			prefix := append([]byte(nil), line...)
 			line, err = reader.ReadBytes('\n')
 			line = append(prefix, line...)
 		}
-		if err != nil && err != io.EOF {
+		if err != nil && !errors.Is(err, io.EOF) {
 			return nil, fmt.Errorf("read user: %w", err)
 		}
 		if len(line) == 0 {
