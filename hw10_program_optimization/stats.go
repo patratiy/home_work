@@ -1,11 +1,13 @@
 package hw10programoptimization
 
 import (
-	"encoding/json"
+	"bufio"
+	"errors"
 	"fmt"
 	"io"
-	"regexp"
 	"strings"
+
+	jsoniter "github.com/json-iterator/go"
 )
 
 type User struct {
@@ -21,46 +23,33 @@ type User struct {
 type DomainStat map[string]int
 
 func GetDomainStat(r io.Reader, domain string) (DomainStat, error) {
-	u, err := getUsers(r)
-	if err != nil {
-		return nil, fmt.Errorf("get users error: %w", err)
-	}
-	return countDomains(u, domain)
-}
-
-type users [100_000]User
-
-func getUsers(r io.Reader) (result users, err error) {
-	content, err := io.ReadAll(r)
-	if err != nil {
-		return
-	}
-
-	lines := strings.Split(string(content), "\n")
-	for i, line := range lines {
-		var user User
-		if err = json.Unmarshal([]byte(line), &user); err != nil {
-			return
-		}
-		result[i] = user
-	}
-	return
-}
-
-func countDomains(u users, domain string) (DomainStat, error) {
 	result := make(DomainStat)
-
-	for _, user := range u {
-		matched, err := regexp.Match("\\."+domain, []byte(user.Email))
-		if err != nil {
-			return nil, err
+	reader := bufio.NewReader(r)
+	var user struct{ Email string }
+	for {
+		line, err := reader.ReadSlice('\n')
+		if errors.Is(err, bufio.ErrBufferFull) {
+			// ReadSlice reuses its buffer, so keep the prefix of a long record.
+			prefix := append([]byte(nil), line...)
+			line, err = reader.ReadBytes('\n')
+			line = append(prefix, line...)
+		}
+		if err != nil && !errors.Is(err, io.EOF) {
+			return nil, fmt.Errorf("read user: %w", err)
+		}
+		if len(line) == 0 {
+			return result, nil
 		}
 
-		if matched {
-			num := result[strings.ToLower(strings.SplitN(user.Email, "@", 2)[1])]
-			num++
-			result[strings.ToLower(strings.SplitN(user.Email, "@", 2)[1])] = num
+		user.Email = ""
+		if err := jsoniter.ConfigCompatibleWithStandardLibrary.Unmarshal(line, &user); err != nil {
+			return nil, fmt.Errorf("decode user: %w", err)
+		}
+
+		_, host, ok := strings.Cut(user.Email, "@")
+		dot := strings.LastIndexByte(host, '.')
+		if ok && dot > 0 && strings.EqualFold(host[dot+1:], domain) {
+			result[strings.ToLower(host)]++
 		}
 	}
-	return result, nil
 }

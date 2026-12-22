@@ -14,8 +14,15 @@ linters-settings:
         files:
           - $all
           - "!$test"
+          - "!**/hw10_program_optimization/stats.go"
         allow:
           - $gostd
+      DomainStat:
+        files:
+          - "**/hw10_program_optimization/stats.go"
+        allow:
+          - $gostd
+          - github.com/json-iterator/go$
       Test:
         files:
           - $test
