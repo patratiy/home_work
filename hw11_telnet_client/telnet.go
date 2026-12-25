@@ -35,12 +35,17 @@ func (c *telnetClient) Connect() error {
 }
 
 func (c *telnetClient) Close() error {
+	if c.conn == nil {
+		return nil
+	}
 	return c.conn.Close()
 }
 
 func (c *telnetClient) Send() error {
-	_, err := io.Copy(c.conn, c.in)
-	return err
+	if _, err := io.Copy(c.conn, c.in); err != nil {
+		return err
+	}
+	return c.conn.(*net.TCPConn).CloseWrite()
 }
 
 func (c *telnetClient) Receive() error {

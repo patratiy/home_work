@@ -44,19 +44,22 @@ func run(client TelnetClient, address string) error {
 	go func() { sent <- client.Send() }()
 	go func() { received <- client.Receive() }()
 
-	select {
-	case err := <-sent:
-		if err != nil {
-			return err
+	for {
+		select {
+		case err := <-sent:
+			if err != nil {
+				return err
+			}
+			fmt.Fprintln(os.Stderr, "...EOF")
+		case err := <-received:
+			if err != nil {
+				return err
+			}
+			fmt.Fprintln(os.Stderr, "...Connection was closed by peer")
+			return nil
+		case <-interrupt:
+			fmt.Fprintln(os.Stderr, "...Interrupted")
+			return nil
 		}
-		fmt.Fprintln(os.Stderr, "...EOF")
-	case err := <-received:
-		if err != nil {
-			return err
-		}
-		fmt.Fprintln(os.Stderr, "...Connection was closed by peer")
-	case <-interrupt:
-		fmt.Fprintln(os.Stderr, "...Interrupted")
 	}
-	return nil
 }
